@@ -9,7 +9,8 @@ import RegIf::*;
 import SdramChip::*;
 
 typedef struct {
-  Bit#(0) none;
+  Bool openPage;
+  Bool burst;
 } SdramCfg;
 
 interface SdramPins;
@@ -48,7 +49,7 @@ module mkSdram#(SdramCfg cfg)(SdramIfc#(aw, dw, rowBits, colBits, cl, mhz))
   Integer rp     = rpCycles(mhzI);
   Integer rc     = rcCycles(mhzI);
   Integer budget = refreshBudget(mhzI, 2 ** valueOf(rowBits), clI);
-  Bit#(13) mode  = modeReg(clI);
+  Bit#(13) mode  = modeReg(clI, cfg.burst);
   // 片子容量（字节）以外的地址回错
   Bit#(aw) outside = fromInteger(2 ** valueOf(aw) - 2 ** (3 + valueOf(rowBits) + valueOf(colBits)));
 
@@ -66,6 +67,9 @@ module mkSdram#(SdramCfg cfg)(SdramIfc#(aw, dw, rowBits, colBits, cl, mhz))
   Reg#(Bool)        ans  <- mkReg(False);
   Reg#(RegRsp#(dw)) rspR <- mkReg(RegRsp { rdata: 0, err: False });
   Reg#(Bit#(16))    lo   <- mkReg(0);
+  Reg#(Bool)              openV <- mkReg(False);
+  Reg#(Bit#(2))           openB <- mkReg(0);
+  Reg#(Bit#(rowBits))     openR <- mkReg(0);
 
   // 引脚都从寄存器出去
   Reg#(Bit#(4))  cmdR  <- mkReg(encode(Nop));
@@ -123,13 +127,24 @@ module mkSdram#(SdramCfg cfg)(SdramIfc#(aw, dw, rowBits, colBits, cl, mhz))
         end
         Idle: begin
           if (since >= fromInteger(budget)) begin
-            nc = encode(AutoRefresh); nsince = 0; nq = fromInteger(rc - 1);
+            if (cfg.openPage && openV) begin
+              nc = encode(Precharge); na = 13'h0400; openV <= False; nq = fromInteger(rp - 1);
+            end else begin
+              nc = encode(AutoRefresh); nsince = 0; nq = fromInteger(rc - 1);
+            end
           end else if (isValid(pend)) begin
             if ((r.addr & outside) != 0) begin
               np = tagged Invalid; nans = True; nrsp = RegRsp { rdata: 0, err: True };
+            end else if (cfg.openPage && openV && openB == l.bank && openR == l.row) begin
+              nb = l.bank; ns = Rw0;
+            end else if (cfg.openPage && openV) begin
+              nc = encode(Precharge); na = 13'h0400; openV <= False; nq = fromInteger(rp - 1);
             end else begin
               nc = encode(Active); nb = l.bank; na = zeroExtend(l.row);
               nq = fromInteger(rcd - 1); ns = Rw0;
+              if (cfg.openPage) begin
+                openV <= True; openB <= l.bank; openR <= l.row;
+              end
             end
           end
         end
@@ -143,10 +158,12 @@ module mkSdram#(SdramCfg cfg)(SdramIfc#(aw, dw, rowBits, colBits, cl, mhz))
         Rw1: begin
           na = zeroExtend(l.col) | 1;
           if (r.write) begin
-            nc = encode(Write); ndq = r.wdata[31:16]; noe = 1; ndqm = ~r.wstrb[3:2];
+            nc = cfg.burst ? encode(Nop) : encode(Write);
+            ndq = r.wdata[31:16]; noe = 1; ndqm = ~r.wstrb[3:2];
             nq = fromInteger(wrCycles - 1); ns = Pre;
           end else begin
-            nc = encode(Read); nq = fromInteger(clI - 1); ns = Cap0;
+            nc = cfg.burst ? encode(Nop) : encode(Read);
+            nq = fromInteger(clI - 1); ns = Cap0;
           end
         end
         // 第一条 READ 在引脚上那一拍之后第 CL 拍数据有效，第二条晚一拍
@@ -155,11 +172,17 @@ module mkSdram#(SdramCfg cfg)(SdramIfc#(aw, dw, rowBits, colBits, cl, mhz))
         end
         Cap1: begin
           nrsp = RegRsp { rdata: {dqIn, lo}, err: False }; nans = True; np = tagged Invalid;
-          nc = encode(Precharge); na = 0; nq = fromInteger(rp - 1); ns = Idle;
+          if (!cfg.openPage) begin
+            nc = encode(Precharge); na = 0; nq = fromInteger(rp - 1);
+          end
+          ns = Idle;
         end
         Pre: begin
           nrsp = RegRsp { rdata: 0, err: False }; nans = True; np = tagged Invalid;
-          nc = encode(Precharge); na = 0; nq = fromInteger(rp - 1); ns = Idle;
+          if (!cfg.openPage) begin
+            nc = encode(Precharge); na = 0; nq = fromInteger(rp - 1);
+          end
+          ns = Idle;
         end
       endcase
     end

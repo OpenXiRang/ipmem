@@ -26,6 +26,8 @@ rb = int(knobs.get("rowBits", 13))
 cb = int(knobs.get("colBits", 9))
 cl = int(knobs.get("cl", 3))
 mhz = int(knobs.get("mhz", 100))
+open_page = bool(knobs.get("openPage", False))
+burst = bool(knobs.get("burst", False))
 
 
 def at_least(ns):
@@ -44,7 +46,7 @@ RC = at_least(66)
 WR = 2
 MRD = 2
 REF_LIMIT = at_most(64_000_000 // ROWS)
-MODE = cl << 4
+MODE = (cl << 4) | (1 if burst else 0)
 CAP_BYTES = 1 << (3 + rb + cb)
 LOOPS = 160
 
@@ -82,7 +84,10 @@ import Sdram::*;
 
 (* synthesize *)
 module mkSdram@L@Tb(Empty);
-  SdramIfc#(32, 32, @RB@, @CB@, @CL@, @MHZ@) d <- mkSdram(SdramCfg { none: ? });
+  SdramIfc#(32, 32, @RB@, @CB@, @CL@, @MHZ@) d <- mkSdram(SdramCfg {
+    openPage: @OPEN@,
+    burst: @BURST@
+  });
 
   Reg#(UInt#(32)) cyc <- mkReg(0);
 
@@ -103,6 +108,8 @@ module mkSdram@L@Tb(Empty);
   Reg#(Maybe#(Bit#(16))) rd0 <- mkReg(tagged Invalid);
   Reg#(Maybe#(Bit#(16))) rd1 <- mkReg(tagged Invalid);
   Reg#(Maybe#(Bit#(16))) rd2 <- mkReg(tagged Invalid);
+  Reg#(Maybe#(Bit#(16))) rdNext <- mkReg(tagged Invalid);
+  Reg#(Maybe#(Tuple3#(Bit#(2), Bit#(13), Bit#(9)))) wrBurst <- mkReg(tagged Invalid);
   Vector#(64, Reg#(Maybe#(Tuple2#(Bit#(24), Bit#(16))))) store <- replicateM(mkReg(tagged Invalid));
   Reg#(UInt#(8))           ncell <- mkReg(0);
   Vector#(16, Reg#(Bool))  said  <- replicateM(mkReg(False));
@@ -218,6 +225,7 @@ module mkSdram@L@Tb(Empty);
           said[6] <= True; fail = True;
         end
         nrd0 = tagged Valid valueAt(findCell({b, orow[b], a[8:0]}));
+        if (@BURST@) rdNext <= tagged Valid valueAt(findCell({b, orow[b], a[8:0] | 1}));
       end
       4'b0100: begin   // WRITE
         if (!opened[b] && !said[10]) begin
@@ -239,6 +247,28 @@ module mkSdram@L@Tb(Empty);
         store[fromMaybe(ncell, ix)] <= tagged Valid tuple2(key, nv);
         if (!isValid(ix)) ncell <= ncell + 1;
         tWr <= tagged Valid cyc;
+        if (@BURST@) wrBurst <= tagged Valid tuple3(b, orow[b], a[8:0] | 1);
+      end
+      default: begin
+        if (isValid(rdNext)) begin
+          nrd0 = rdNext;
+          rdNext <= tagged Invalid;
+        end
+        if (wrBurst matches tagged Valid {.wb, .wr, .wc}) begin
+          if (d.pins.dq_oe == 0 && !said[11]) begin
+            $display("FAIL burst WRITE beat 2 with the data bus not driven"); said[11] <= True; fail = True;
+          end
+          Bit#(24) key = {wb, wr, wc};
+          Maybe#(UInt#(8)) ix = findCell(key);
+          Bit#(16) old = valueAt(ix);
+          Bit#(2)  m = d.pins.dqm;
+          Bit#(16) w = d.pins.dq_o;
+          Bit#(16) nv = {m[1] == 1 ? old[15:8] : w[15:8], m[0] == 1 ? old[7:0] : w[7:0]};
+          store[fromMaybe(ncell, ix)] <= tagged Valid tuple2(key, nv);
+          if (!isValid(ix)) ncell <= ncell + 1;
+          tWr <= tagged Valid cyc;
+          wrBurst <= tagged Invalid;
+        end
       end
     endcase
 
@@ -352,6 +382,8 @@ txt = (TEMPLATE.replace("@L@", label)
        .replace("@BANKS@", "\n".join(banks)).replace("@LOOPS@", str(LOOPS))
        .replace("@IDLE@", str(3 * REF_LIMIT)).replace("@CAP@", f"{CAP_BYTES:08X}")
        .replace("@LIMIT@", str(PAUSE + 400_000))
+       .replace("@OPEN@", str(open_page).title())
+       .replace("@BURST@", str(burst).title())
        .replace("@VERDICT@", verdict))
 
 (out / f"Sdram{label}Tb.bsv").write_text(txt, encoding="utf-8")

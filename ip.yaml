@@ -1,6 +1,6 @@
 name: sdram
 version: 0.1.0
-spec: '0.1'
+spec: '0.3'
 kind: ip
 lang:
 - bsv
@@ -51,6 +51,13 @@ params:
     range:
     - 10
     - 100
+features:
+  openPage:
+    type: bool
+    default: false
+  burst:
+    type: bool
+    default: false
 emit:
 - kind: bsv
   package: Sdram
@@ -68,74 +75,3 @@ emit:
 deps:
   hwcore: ^0.1
   amba: ^0.1
-area:
-  base:
-    per: rowBits
-    points:
-      '12': 2415.56
-      '13': 2555.84
-  params:
-    colBits:
-      points:
-        '8': 5.04
-        '9': 0.0
-    cl:
-      points:
-        '2': -152.04
-        '3': 0.0
-    mhz:
-      points:
-        '10': -15.4
-        '100': 0.0
-  margin: 0.0
-  model: points-additive
-  error:
-    bound: 0.0
-    sign: over
-    note: first measured by ran recal --init at the range ends and the default 
-      of each parameter; the margin is the worst underestimate at 1 off-grid 
-      probes
-  measured:
-  - at:
-      rowBits: 12
-      colBits: 9
-      cl: 3
-      mhz: 100
-    um2: 2415.56
-  - at:
-      rowBits: 13
-      colBits: 9
-      cl: 3
-      mhz: 100
-    um2: 2555.84
-  - at:
-      rowBits: 13
-      colBits: 8
-      cl: 3
-      mhz: 100
-    um2: 2560.88
-  - at:
-      rowBits: 13
-      colBits: 9
-      cl: 2
-      mhz: 100
-    um2: 2403.8
-  - at:
-      rowBits: 13
-      colBits: 9
-      cl: 3
-      mhz: 10
-    um2: 2540.44
-  - at:
-      rowBits: 13
-      colBits: 9
-      cl: 3
-      mhz: 55
-    um2: 2439.64
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-15'
-    toolchain: bsc 2026.01 · yosys 0.68+195 · ecc 0.1.0a11
-    gen_digest: sha256:5ed832aa69f82d92

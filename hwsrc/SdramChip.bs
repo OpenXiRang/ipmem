@@ -27,12 +27,12 @@ encode Precharge   = 0b0010
 encode AutoRefresh = 0b0001
 encode LoadMode    = 0b0000
 
--- 模式寄存器：突发长度 1（M2:M0 = 000）、顺序（M3 = 0）、CAS 延迟放 M6:M4、标准模式，其余写 0
-modeReg :: Integer -> Bit 13
-modeReg cl =
+-- 模式寄存器：突发长度 1 或 2（M2:M0 = 000/001）、顺序（M3 = 0）、CAS 延迟放 M6:M4、标准模式，其余写 0
+modeReg :: Integer -> Bool -> Bit 13
+modeReg cl burst =
   if cl /= 2 && cl /= 3
   then error ("SDRAM: CAS latency " +++ integerToString cl +++ " is not 2 or 3")
-  else fromInteger (cl * 16)
+  else fromInteger (cl * 16 + (if burst then 1 else 0))
 
 -- ns 折成拍数，向上取整：最小间隔宁多一拍
 atLeast :: Integer -> Integer -> Integer
@@ -82,7 +82,7 @@ accessCycles mhz cl = rcdCycles mhz + 3 + max cl wrCycles + rpCycles mhz
 refreshBudget :: Integer -> Integer -> Integer -> Integer
 refreshBudget mhz rows cl =
   let gap   = refreshCycles mhz rows
-      worst = accessCycles mhz cl + rcCycles mhz
+      worst = accessCycles mhz cl + rpCycles mhz + rcCycles mhz
   in  if cl == 2 && mhz > 100
       then error "SDRAM: CAS latency 2 needs a clock period of at least 10 ns (Winbond -75), the clock is above 100 MHz"
       else if gap <= worst
