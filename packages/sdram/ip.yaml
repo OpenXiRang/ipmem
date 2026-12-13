@@ -1,15 +1,16 @@
 name: sdram
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang:
 - bsv
 - bh
 identity:
-  slug: sdram-tapeout-bsv
+  slug: sdram-openxirang-bsv
   display_name: SDR SDRAM controller
-  summary: Controller for one x16 SDR SDRAM chip with power-up initialisation, 
-    distributed auto refresh and single-word access.
+  summary: Controller for one x16 SDR SDRAM chip with power-up initialisation, distributed
+    auto refresh and single-word access.
   category: memory
   subcategories:
   - sdram
@@ -24,7 +25,6 @@ contract:
     aw: 32
     dw: 32
 params:
-  # 片子的行与列：8192 × 512 是 256Mb（Winbond W9825G6KH、Micron MT48LC16M16A2），4096 × 256 是 64Mb（Alliance AS4C4M16SA）
   rowBits:
     type: int
     default: 13
@@ -37,14 +37,12 @@ params:
     range:
     - 8
     - 9
-  # CAS 延迟写进模式寄存器，读出的数据晚这么多拍
   cl:
     type: int
     default: 3
     range:
     - 2
     - 3
-  # 时钟频率：各段时序按它折成拍数。CAS 延迟 2 要求不高于 100 MHz
   mhz:
     type: int
     default: 100
@@ -64,7 +62,6 @@ emit:
   module: mkSdram
   config_type: SdramCfg
   interface: SdramIfc
-  # 每一笔都要等片子，没有同拍答的形态
   ctrl_slow: mem
   slow_when: true
   pins:
@@ -73,5 +70,6 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+dev_deps:
   amba: ^0.1

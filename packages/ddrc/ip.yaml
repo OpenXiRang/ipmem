@@ -1,12 +1,14 @@
 name: ddrc
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bsv
 identity:
-  slug: ddrc-tapeout-bsv
+  slug: ddrc-openxirang-bsv
   display_name: DFI DDR memory controller
-  summary: DFI DDR memory controller with programmable JEDEC timing, periodic auto-refresh, byte-masked writes and optional Hsiao SECDED ECC.
+  summary: DFI DDR memory controller with programmable JEDEC timing, periodic auto-refresh,
+    byte-masked writes and optional Hsiao SECDED ECC.
   category: memory
   subcategories:
   - ddr
@@ -27,14 +29,20 @@ params:
   rowBits:
     type: int
     default: 13
-    range: [12, 14]
+    range:
+    - 12
+    - 14
   colBits:
     type: int
     default: 10
-    range: [8, 10]
+    range:
+    - 8
+    - 10
   banks:
     type: choice
-    values: [4, 8]
+    values:
+    - 4
+    - 8
     default: 8
 features:
   ecc:
@@ -53,11 +61,15 @@ emit:
   pins:
   - name: mem
     type: RegTarget
-    targs: [32, 32]
+    targs:
+    - 32
+    - 32
   - name: dfi
     type: DfiPins
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+  xrmath: ^0.1
+dev_deps:
   amba: ^0.1

@@ -1,12 +1,14 @@
 name: sram
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bsv
 identity:
-  slug: sram-tapeout-bsv
+  slug: sram-openxirang-bsv
   display_name: On chip memory
-  summary: Parameterized on-chip SRAM with optional synchronous macro timing and Hsiao (39,32) SECDED ECC.
+  summary: Parameterized on-chip SRAM with optional synchronous macro timing and Hsiao
+    (39,32) SECDED ECC.
   category: memory
   subcategories:
   - sram
@@ -51,5 +53,7 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+  xrmath: ^0.1
+dev_deps:
   amba: ^0.1

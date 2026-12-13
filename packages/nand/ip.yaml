@@ -1,12 +1,14 @@
 name: nand
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bsv
 identity:
-  slug: nand-tapeout-bsv
+  slug: nand-openxirang-bsv
   display_name: ONFI 8-bit NAND flash controller
-  summary: ONFI 8-bit asynchronous NAND flash controller with timed CLE/ALE/WE/RE waveforms, R/B# edge IRQ, write-protect gating and optional Hsiao SECDED ECC.
+  summary: ONFI 8-bit asynchronous NAND flash controller with timed CLE/ALE/WE/RE
+    waveforms, R/B# edge IRQ, write-protect gating and optional Hsiao SECDED ECC.
   category: storage
   subcategories:
   - nand
@@ -27,7 +29,9 @@ params:
   div:
     type: int
     default: 2
-    range: [1, 8]
+    range:
+    - 1
+    - 8
 features:
   ecc:
     type: bool
@@ -48,5 +52,7 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+  xrmath: ^0.1
+dev_deps:
   amba: ^0.1

@@ -1,12 +1,14 @@
 name: efuse
 version: 0.1.0
-spec: '0.3'
+spec: '2.0'
 kind: ip
+layer: L4
 lang: bh
 identity:
   slug: efuse-xirang-bsv
   display_name: OTP Monotone eFuse Controller
-  summary: One-time programmable eFuse array enforcing monotone OR-only burning, irreversible per-word locks, and optional ECC.
+  summary: One-time programmable eFuse array enforcing monotone OR-only burning, irreversible
+    per-word locks, and optional ECC.
   category: security
   subcategories:
   - otp
@@ -50,5 +52,6 @@ emit:
 - kind: verilog-flat
   bus: apb4
 deps:
-  hwcore: ^0.1
+  xrabi: ^0.1
+dev_deps:
   amba: ^0.1
