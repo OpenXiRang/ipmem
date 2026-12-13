@@ -70,3 +70,10 @@ emit:
     type: QmemPins
 deps:
   xrabi: ^0.1
+sched:
+  sigma:
+    ctrl:
+      req_to_rdy: false
+      req_to_rsp: true
+      rdy_to_req: false
+      rsp_to_req: false
