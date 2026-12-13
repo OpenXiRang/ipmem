@@ -1,0 +1,52 @@
+name: nand
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang: bsv
+identity:
+  slug: nand-tapeout-bsv
+  display_name: ONFI 8-bit NAND flash controller
+  summary: ONFI 8-bit asynchronous NAND flash controller with timed CLE/ALE/WE/RE waveforms, R/B# edge IRQ, write-protect gating and optional Hsiao SECDED ECC.
+  category: storage
+  subcategories:
+  - nand
+  ip_family: nand
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 8
+    dw: 32
+  irq:
+  - name: irq
+    kind: level
+params:
+  div:
+    type: int
+    default: 2
+    range: [1, 8]
+features:
+  ecc:
+    type: bool
+    default: false
+  wp:
+    type: bool
+    default: false
+emit:
+- kind: bsv
+  package: Nand
+  module: mkNand
+  config_type: NandCfg
+  interface: NandIfc
+  ctrl: regs
+  pins:
+  - name: flash
+    type: NandPins
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
