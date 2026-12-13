@@ -1,0 +1,11 @@
+xirang-workspace: 1
+members:
+  - packages/sram
+  - packages/rom
+  - packages/ddrc
+  - packages/sdram
+  - packages/qmem
+  - packages/hyperbus
+  - packages/pflash
+  - packages/nand
+  - packages/efuse
