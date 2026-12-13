@@ -1,0 +1,48 @@
+name: rom
+version: 0.1.0
+spec: '0.3'
+kind: ip
+lang:
+- bsv
+- bh
+identity:
+  slug: rom-tapeout-bsv
+  display_name: Boot ROM
+  summary: Read-only memory with a build-time image, supporting 1-cycle macro timing or 0-wait LUT lookup.
+  category: memory
+  subcategories:
+  - rom
+  ip_family: rom
+  integration_profile:
+  - apb4-slave
+  maturity: simulated
+contract:
+  version: 1
+  ctrl:
+    shape: flat
+    aw: 16
+    dw: 32
+params:
+  words:
+    type: int
+    default: 64
+    range:
+    - 4
+    - 256
+features:
+  zeroWait:
+    type: bool
+    default: false
+emit:
+- kind: bsv
+  package: Rom
+  module: mkRom
+  config_type: RomCfg
+  interface: RomIfc
+  ctrl_slow: mem
+  slow_when: true
+- kind: verilog-flat
+  bus: apb4
+deps:
+  hwcore: ^0.1
+  amba: ^0.1
