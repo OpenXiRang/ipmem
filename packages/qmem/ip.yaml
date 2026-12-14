@@ -14,7 +14,7 @@ identity:
   - flash
   - psram
   ip_family: qmem
-  maturity: simulated
+  maturity: formal
 contract:
   version: 1
   ctrl:
